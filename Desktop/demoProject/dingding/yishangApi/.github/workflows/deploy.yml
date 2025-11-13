@@ -1,0 +1,61 @@
+name: Deploy to Server
+
+on:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: web/package-lock.json
+        
+    - name: Setup Go
+      uses: actions/setup-go@v4
+      with:
+        go-version: '1.21'
+        
+    - name: Install frontend dependencies
+      run: |
+        cd web
+        npm ci
+        
+    - name: Build frontend
+      run: |
+        cd web
+        npm run build
+        
+    - name: Build Go binary
+      run: |
+        go build -o new-api
+        
+    - name: Deploy to server
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.SERVER_HOST }}
+        username: ${{ secrets.SERVER_USER }}
+        key: ${{ secrets.SERVER_SSH_KEY }}
+        script: |
+          cd /path/to/your/project
+          git pull origin main
+          
+          # 停止当前服务
+          sudo systemctl stop new-api || true
+          
+          # 替换二进制文件
+          cp new-api new-api.backup
+          mv new-api new-api.temp
+          
+          # 重启服务
+          sudo systemctl start new-api
+          
+          echo "Deployment completed successfully!"
