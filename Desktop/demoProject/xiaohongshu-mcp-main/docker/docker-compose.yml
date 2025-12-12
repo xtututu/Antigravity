@@ -1,0 +1,16 @@
+services:
+  xiaohongshu-mcp:
+    # Build from ARM64 Dockerfile for Apple Silicon support
+    build:
+      context: ..
+      dockerfile: Dockerfile.arm64
+    container_name: xiaohongshu-mcp
+    restart: unless-stopped
+    tty: true
+    volumes:
+      - ./data:/app/data
+      - ./images:/app/images
+    environment:
+      - COOKIES_PATH=/app/data/cookies.json
+    ports:
+      - "18060:18060"
